@@ -1,0 +1,9 @@
+pandas>=2.0,<3
+spacy>=3.7,<3.8
+sentence-transformers>=2.7
+faiss-cpu>=1.7.4
+anthropic>=0.40
+python-dotenv>=1.0
+pydantic>=2.5,<3
+mlflow>=2.10
+pytest>=7.4
