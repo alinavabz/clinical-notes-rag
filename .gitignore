@@ -1,0 +1,27 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Data and generated artifacts
+data/
+notes.db
+mlruns/
+mlflow.db
+index/
+*.faiss
+*.pkl
+
+# Editor / OS
+.DS_Store
+.vscode/
+
+# Local-only docs and tooling
+STUDY_NOTES.md
+PROJECT_BRIEF.md
+.claude/
+CLAUDE.md
