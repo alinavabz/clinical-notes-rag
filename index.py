@@ -16,8 +16,10 @@ INDEX_DIR = Path("index")
 @lru_cache(maxsize=1)
 def get_embedder():
     model = SentenceTransformer(EMBED_MODEL)
-    # The model truncates at 256 tokens by default. Its position embeddings go
-    # up to 512, so raise the limit to embed whole 500-token chunks.
+    # MiniLM was trained on inputs of up to ~256 tokens and truncates there by
+    # default. Its position embeddings go up to 512, so raise the limit to embed
+    # whole 500-token chunks. The chunk-size experiment (250 vs 500) measures
+    # whether going past the training length hurts retrieval.
     model.max_seq_length = 512
     return model
 
