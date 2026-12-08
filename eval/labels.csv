@@ -6,7 +6,7 @@
 # medications: every medication the note mentions (current, tried before, given during the procedure,
 #   or prescribed), drug names separated by semicolons (e.g. Lisinopril; Aspirin); leave empty if none.
 # body_part: the main body part or organ, one or two words (e.g. kidney, prostate).
-# Suggested notes (they have a MEDICATIONS section and match the redaction check): 2, 19, 31, 32, 49, 53, 64, 69, 128, 132.
-# Swap some for other specialties if you like. Do not use the # character inside a value. Delete the EXAMPLE row.
+# Suggested notes (10 specialties, each has a MEDICATIONS section, same notes as the redaction check): 49, 1346, 1778, 1860, 1929, 2194, 3266, 3770, 3816, 4008.
+# Only notes in the 200-note sample (data/notes.jsonl) can be scored. Do not use the # character inside a value. Delete the EXAMPLE row.
 note_id,diagnosis,procedure,medications,body_part
 EXAMPLE,Ureteral calculus,Cystoscopy with left ureteral stent placement,Flomax; Percocet,ureter

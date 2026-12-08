@@ -1,15 +1,66 @@
 {
-  "_about": "Reference medications for the redaction privacy-vs-utility check. Built by the extraction rules from the MEDICATIONS sections of the raw (unredacted) notes, then reviewed by hand item by item: non-drug words (Include, Anesthesia, swallow, Sodium) were removed, and note 18 (whose only entry was 'Anesthesia') was replaced by note 132, the next note with a medication section. This is a rule-derived reference, not independent hand labels.",
+  "_about": "Reference medications for the redaction privacy-vs-utility check, on 10 notes from 10 different specialties of the stratified sample (the first note per specialty, by note_id, whose raw MEDICATIONS section yields a usable list). Built by the extraction rules from the MEDICATIONS sections of the raw (unredacted) notes, then reviewed by hand against each section: 'home' (from 'home O2') was removed; Codeine (from 'Tylenol with Codeine'), Levaquin (after 'As I have given are') and Nicorette (in the sentence 'He is on Nicorette gum') were added because the rules missed them. 'potassium' is potassium chloride and 'folic' is folic acid. This is a rule-derived, hand-checked reference, not independent hand labels.",
   "notes": {
-    "2": ["Crestor", "Tricor"],
-    "19": ["Diprivan", "Humulin", "Prevacid", "Proventil", "Solu-Medrol", "Unasyn"],
-    "31": ["Allopurinol", "Aspirin", "CellCept", "Clonidine", "Coumadin", "Dapsone", "Finasteride", "Flomax", "Ganciclovir", "Hydralazine", "Insulin", "Norvasc", "Nystatin", "Omeprazole", "Oxybutynin", "Prednisone", "Rapamune", "Toprol"],
-    "32": ["Coumadin", "Fosamax", "Viagra"],
-    "49": ["Tylenol"],
-    "53": ["Aspirin", "Lisinopril", "Prilosec", "Zocor"],
-    "64": ["Coumadin", "lisinopril"],
-    "69": ["Clindamycin", "bacitracin"],
-    "128": ["Ritalin"],
-    "132": ["enalapril", "hydralazine"]
+    "49": [
+      "Codeine",
+      "Tylenol"
+    ],
+    "1346": [
+      "Bumex",
+      "Levaquin",
+      "Levsinex",
+      "Prinivil",
+      "atenolol",
+      "cimetidine",
+      "potassium"
+    ],
+    "1778": [
+      "Actos",
+      "Gabapentin",
+      "Glimepiride",
+      "Levothyroxine",
+      "Lipitor",
+      "Protonix",
+      "Risperdal",
+      "Seroquel"
+    ],
+    "1860": [
+      "Coumadin",
+      "Decadron",
+      "Glucophage",
+      "Keppra"
+    ],
+    "1929": [
+      "Albuterol",
+      "Depakene",
+      "MiraLax",
+      "Pulmicort",
+      "Reglan",
+      "carnitine",
+      "phenobarbital"
+    ],
+    "2194": [
+      "Ambien",
+      "Lisinopril",
+      "Methadone"
+    ],
+    "3266": [
+      "Accutane"
+    ],
+    "3770": [
+      "Nicorette",
+      "Tylenol"
+    ],
+    "3816": [
+      "Diovan",
+      "Norvasc",
+      "Wellbutrin",
+      "estradiol"
+    ],
+    "4008": [
+      "Lipitor",
+      "aspirin",
+      "folic"
+    ]
   }
 }

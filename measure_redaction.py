@@ -37,9 +37,11 @@ VARIANTS = {
 
 
 def reference_medications(notes, n=N_REFERENCE_NOTES):
-    """First n notes whose raw MEDICATIONS section yields a usable list."""
-    ref = {}
+    """First n notes, one per specialty, whose raw MEDICATIONS section yields a usable list."""
+    ref, specialties = {}, set()
     for note in notes:
+        if note["medical_specialty"] in specialties:
+            continue
         sections = split_sections(note["text"])
         for h in HEADERS["medications"]:
             value = sections.get(h, "")
@@ -49,6 +51,7 @@ def reference_medications(notes, n=N_REFERENCE_NOTES):
                          if re.match(r"[A-Za-z][A-Za-z\-]{2,}", m)}
                 if names:
                     ref[note["note_id"]] = sorted(names)
+                    specialties.add(note["medical_specialty"])
                 break
         if len(ref) == n:
             break

@@ -18,6 +18,9 @@ DATA_DIR = Path("data")
 RAW_CSV = DATA_DIR / "mtsamples.csv"
 NOTES_PATH = DATA_DIR / "notes.jsonl"
 N_NOTES = 200
+SEED = 42
+MIN_PER_SPECIALTY = 20   # skip specialties with fewer notes than this in the full dataset
+MAX_PER_SPECIALTY = 7    # cap per specialty, so no specialty dominates (29 x 7 >= 200)
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 
@@ -29,11 +32,36 @@ def clean(text):
     return text.strip()
 
 
+def stratified_sample(df, n=N_NOTES, seed=SEED, min_per=MIN_PER_SPECIALTY, max_per=MAX_PER_SPECIALTY):
+    """Up to max_per random notes from each specialty with at least min_per notes, n in total.
+
+    MTSamples files many notes twice (under "Surgery" and under their own specialty), so a
+    transcription already picked is skipped. Specialties take turns, so if the caps add up to
+    more than n, every specialty keeps max_per or max_per - 1 notes.
+    """
+    counts = df["medical_specialty"].value_counts()
+    eligible = sorted(counts[counts >= min_per].index)
+    queues = {s: df[df["medical_specialty"] == s].sample(frac=1, random_state=seed) for s in eligible}
+    picked, seen = [], set()
+    for round_ in range(max_per):
+        for s in eligible:
+            queue = queues[s]
+            while len(queue) and queue.iloc[0]["transcription"] in seen:
+                queue = queue.iloc[1:]
+            if len(queue) and len(picked) < n:
+                picked.append(queue.iloc[0])
+                seen.add(queue.iloc[0]["transcription"])
+                queue = queue.iloc[1:]
+            queues[s] = queue
+    return pd.DataFrame(picked).sort_values("note_id")
+
+
 def load_notes(n=N_NOTES):
     df = pd.read_csv(RAW_CSV)
     df = df[df["transcription"].notna() & (df["transcription"].str.strip() != "")]
-    df = df.head(n).rename(columns={"Unnamed: 0": "note_id"})
+    df = df.rename(columns={"Unnamed: 0": "note_id"})
     df["medical_specialty"] = df["medical_specialty"].str.strip()
+    df = stratified_sample(df, n)
     df["text"] = df["transcription"].map(clean)
     return df[["note_id", "medical_specialty", "sample_name", "text"]].reset_index(drop=True)
 

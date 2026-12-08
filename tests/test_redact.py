@@ -43,3 +43,8 @@ def test_date_redaction_does_not_swallow_neighboring_words():
     text, _ = redact("Seen March 3, 2021. Function decreased, febrile.", allowlist=ALLOWLIST)
     assert text.startswith("Seen [DATE]")
     assert "decreased" in text and "febrile" in text
+
+
+def test_short_chemical_symbol_does_not_protect_a_name():
+    text, _ = redact("The patient's husband, Al, is also present.", allowlist=ALLOWLIST)
+    assert "Al," not in text

@@ -6,7 +6,7 @@ Every result is validated with the Pydantic model in schema.py and saved to
 SQLite (notes.db, table `extractions`) with the source of each field.
 
 Usage:
-  python extract.py                      # rules + LLM on all 200 notes
+  python extract.py                      # rules + LLM on all 200 sampled notes
   python extract.py --mode llm_only      # LLM for every field (comparison)
   python extract.py --mode rules_only    # no API calls
   python extract.py --note-ids 0 5 12    # a subset

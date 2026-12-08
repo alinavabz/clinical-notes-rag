@@ -70,7 +70,8 @@ def get_medical_nlp():
 
 
 def medical_spans(text):
-    return [(e.start_char, e.end_char) for e in get_medical_nlp()(text).ents]
+    # Ignore 1-2 letter hits: scispaCy reads the name "Al" as aluminium, and no drug name is that short.
+    return [(e.start_char, e.end_char) for e in get_medical_nlp()(text).ents if len(e.text.strip()) >= 3]
 
 
 @lru_cache(maxsize=1)
