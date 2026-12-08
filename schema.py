@@ -39,6 +39,8 @@ class Extraction(BaseModel):
             v = re.split(r"\s*(?:\d+\.\s+|[,;]|\band\b)\s*", v)
         out = []
         for item in v:
+            if not isinstance(item, (str, int, float)):
+                raise ValueError(f"medication must be text, got {type(item).__name__}")
             item = re.sub(r"\s+", " ", str(item)).strip(" .,;:")
             if item and item.lower() not in EMPTY_VALUES and item not in out:
                 out.append(item[:100])
