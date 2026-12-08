@@ -31,17 +31,46 @@ LABEL_TO_TAG = {
 }
 
 # A DATE entity is only redacted if it pins down a specific date.
-MONTHS = r"jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
+MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+         r"|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?")
 SPECIFIC_DATE = re.compile(
-    rf"\b(19|20)\d\d\b|\b\d{{1,2}}[/-]\d{{1,2}}([/-]\d{{2,4}})?\b|\b({MONTHS})[a-z]*\b",
+    rf"\b(?:19|20)\d\d\b|\b\d{{1,2}}[/-]\d{{1,2}}(?:[/-]\d{{2,4}})?\b|\b{MONTH}(?=\s|,|$)",
     re.IGNORECASE,
 )
+
+# Dates caught by pattern even when spaCy misses them: 01/04/07, 12/07, 7/2008,
+# March 3, 2021. Single-digit fractions like 2/4 or 3/6 (exam grades) and
+# 70/30 (an insulin) are left alone.
+DATE_RE = re.compile(
+    r"\b(?:0?[1-9]|1[0-2])/(?:[0-2]?\d|3[01])/(?:\d{2}|\d{4})\b"   # 01/04/07, 1/4/2007
+    r"|\b(?:0?[1-9]|1[0-2])/(?:19|20)\d{2}\b"                       # 7/2008
+    r"|\b(?:0?[1-9]|1[0-2])/\d{2}\b(?!/)"                            # 12/07
+    rf"|\b{MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?(?:,?\s+(?:19|20)\d{{2}})?\b",  # March 3, 2021
+    re.IGNORECASE,
+)
+
+
+# Organizations are kept unless they look like a care site, which can help
+# identify a patient ("Mercy Hospital", "Fairfield County Bariatrics Clinic").
+CARE_SITE = re.compile(
+    r"(?i)\b(hospital|clinic|medical|center|centre|university|health|institute|bariatrics"
+    r"|radiology|imaging|surgery|surgical|laboratory|labs?|pharmacy)\b")
 
 
 @lru_cache(maxsize=1)
 def get_nlp():
     # Only NER is needed; disabling the rest makes it much faster.
     return spacy.load("en_core_web_sm", disable=["parser", "lemmatizer", "attribute_ruler"])
+
+
+@lru_cache(maxsize=1)
+def get_medical_nlp():
+    """scispaCy model trained to find CHEMICAL (drugs) and DISEASE mentions."""
+    return spacy.load("en_ner_bc5cdr_md")
+
+
+def medical_spans(text):
+    return [(e.start_char, e.end_char) for e in get_medical_nlp()(text).ents]
 
 
 @lru_cache(maxsize=1)
@@ -74,36 +103,64 @@ def should_redact(ent, text, allowlist):
     if ent.text.isupper() and len(ent.text) <= 5:
         return False  # acronyms like DVT, PSA, and placeholders like X, XYZ
     words = re.findall(r"[a-z][a-z\-]+", ent.text.lower())
-    if words and all(w in allowlist for w in words):
-        return False  # drugs, devices, conditions: "Coumadin", "Vicryl", "Hematuria"
+    if label in ("PERSON", "ORG") and words and all(w in allowlist for w in words):
+        return False  # drugs and devices tagged as names: "Coumadin", "Vicryl"
     return True
 
 
-def redact(text, nlp=None, allowlist=None):
-    """Return (redacted_text, Counter of redacted tags)."""
+def _trim_start(ent):
+    """spaCy sometimes pulls a leading word into a DATE ("Seen March 3"); drop it."""
+    if ent.label_ != "DATE":
+        return ent.start_char
+    for tok in ent:
+        if tok.like_num or re.fullmatch(MONTH, tok.text, re.I):
+            return tok.idx
+    return ent.start_char
+
+
+def redact(text, nlp=None, allowlist=None, use_medical_ner=True, redact_org=False):
+    """Return (redacted_text, Counter of redacted tags).
+
+    use_medical_ner: skip any span that overlaps a drug or disease found by scispaCy.
+    redact_org: when False (default), only organizations that look like a care site
+        are redacted. Most other ORG hits here were drugs and devices, and an
+        organization name is not a HIPAA Safe Harbor identifier on its own.
+    """
     nlp = nlp or get_nlp()
     allowlist = load_medical_allowlist() if allowlist is None else allowlist
     doc = nlp(text)
+    protected = medical_spans(text) if use_medical_ner else []
+    spans = []  # (start, end, tag)
+    for ent in doc.ents:
+        if ent.label_ == "ORG" and not redact_org and not CARE_SITE.search(ent.text):
+            continue
+        if any(ent.start_char < end and start < ent.end_char for start, end in protected):
+            continue
+        if should_redact(ent, text, allowlist):
+            spans.append((_trim_start(ent), ent.end_char, LABEL_TO_TAG[ent.label_]))
+    for m in DATE_RE.finditer(text):
+        if not any(m.start() < end and start < m.end() for start, end, _ in spans):
+            spans.append((m.start(), m.end(), "[DATE]"))
+
     counts = Counter()
     pieces, last = [], 0
-    for ent in doc.ents:
-        if not should_redact(ent, text, allowlist):
+    for start, end, tag in sorted(spans):
+        if start < last:
             continue
-        tag = LABEL_TO_TAG[ent.label_]
-        pieces.append(text[last:ent.start_char])
+        pieces.append(text[last:start])
         pieces.append(tag)
-        last = ent.end_char
+        last = end
         counts[tag] += 1
     pieces.append(text[last:])
     return "".join(pieces), counts
 
 
-def redact_many(texts):
+def redact_many(texts, **options):
     """Redact a list of texts. Returns (list_of_texts, total Counter)."""
     nlp, allowlist = get_nlp(), load_medical_allowlist()
     out, total = [], Counter()
     for text in texts:
-        red, counts = redact(text, nlp, allowlist)
+        red, counts = redact(text, nlp, allowlist, **options)
         out.append(red)
         total += counts
     return out, total

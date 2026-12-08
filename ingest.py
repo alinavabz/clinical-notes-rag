@@ -94,24 +94,27 @@ def read_jsonl(path):
         return [json.loads(line) for line in f]
 
 
+def load_redacted_notes():
+    """Return the cleaned, redacted notes, redacting and caching them on first use."""
+    if NOTES_PATH.exists():
+        return read_jsonl(NOTES_PATH)
+    df = load_notes()
+    redacted, counts = redact_many(df["text"].tolist())
+    df["text"] = redacted
+    notes = df.to_dict("records")
+    write_jsonl(notes, NOTES_PATH)
+    (DATA_DIR / "redaction_stats.json").write_text(json.dumps(dict(counts)))
+    print(f"Redacted {sum(counts.values())} entities across {len(notes)} notes: {dict(counts)}")
+    return notes
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--chunk-size", type=int, default=500)
     parser.add_argument("--overlap", type=int, default=50)
     args = parser.parse_args()
 
-    if NOTES_PATH.exists():
-        notes = read_jsonl(NOTES_PATH)
-        print(f"Loaded {len(notes)} redacted notes from {NOTES_PATH}")
-    else:
-        df = load_notes()
-        redacted, counts = redact_many(df["text"].tolist())
-        df["text"] = redacted
-        notes = df.to_dict("records")
-        write_jsonl(notes, NOTES_PATH)
-        (DATA_DIR / "redaction_stats.json").write_text(json.dumps(dict(counts)))
-        print(f"Redacted {sum(counts.values())} entities across {len(notes)} notes: {dict(counts)}")
-
+    notes = load_redacted_notes()
     chunks = build_chunks(notes, args.chunk_size, args.overlap)
     out = DATA_DIR / f"chunks_{args.chunk_size}.jsonl"
     write_jsonl(chunks, out)
