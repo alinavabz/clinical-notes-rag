@@ -141,7 +141,8 @@ def rule_extract(text):
 FIELD_DESCRIPTIONS = {
     "diagnosis": "the main diagnosis or diagnoses (short text), or null. If the note has both, use the POSTOPERATIVE diagnosis; otherwise prefer PREOPERATIVE, then DIAGNOSIS, then IMPRESSION, then ASSESSMENT",
     "procedure": "the main procedure or operation performed (short text), or null",
-    "medications": "list of medication names, with dose if stated; [] if none mentioned",
+    "medications": "list of every medication the note mentions (current, tried before, given during "
+                   "the procedure, or prescribed), with dose if stated; [] if none mentioned",
     "body_part": "the main body part or organ involved (one or two words), or null",
 }
 
@@ -220,14 +221,15 @@ def save(rows, mode):
             procedure TEXT, procedure_source TEXT,
             medications TEXT, medications_source TEXT,
             body_part TEXT, body_part_source TEXT,
+            llm_called INTEGER,
             PRIMARY KEY (note_id, method)
         )""")
     con.executemany(
-        "INSERT OR REPLACE INTO extractions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT OR REPLACE INTO extractions VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         [(n["note_id"], n["medical_specialty"], mode,
           r.diagnosis, s["diagnosis"], r.procedure, s["procedure"],
-          json.dumps(r.medications), s["medications"], r.body_part, s["body_part"])
-         for n, r, s, _ in rows])
+          json.dumps(r.medications), s["medications"], r.body_part, s["body_part"], calls)
+         for n, r, s, calls in rows])
     con.commit()
     con.close()
 
