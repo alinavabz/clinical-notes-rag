@@ -1,0 +1,15 @@
+{
+  "_about": "Reference medications for the redaction privacy-vs-utility check. Built by the extraction rules from the MEDICATIONS sections of the raw (unredacted) notes, then reviewed by hand item by item: non-drug words (Include, Anesthesia, swallow, Sodium) were removed, and note 18 (whose only entry was 'Anesthesia') was replaced by note 132, the next note with a medication section. This is a rule-derived reference, not independent hand labels.",
+  "notes": {
+    "2": ["Crestor", "Tricor"],
+    "19": ["Diprivan", "Humulin", "Prevacid", "Proventil", "Solu-Medrol", "Unasyn"],
+    "31": ["Allopurinol", "Aspirin", "CellCept", "Clonidine", "Coumadin", "Dapsone", "Finasteride", "Flomax", "Ganciclovir", "Hydralazine", "Insulin", "Norvasc", "Nystatin", "Omeprazole", "Oxybutynin", "Prednisone", "Rapamune", "Toprol"],
+    "32": ["Coumadin", "Fosamax", "Viagra"],
+    "49": ["Tylenol"],
+    "53": ["Aspirin", "Lisinopril", "Prilosec", "Zocor"],
+    "64": ["Coumadin", "lisinopril"],
+    "69": ["Clindamycin", "bacitracin"],
+    "128": ["Ritalin"],
+    "132": ["enalapril", "hydralazine"]
+  }
+}

@@ -1,0 +1,11 @@
+# Hand labels for extraction accuracy. Fill one row per note (10 notes). Lines starting with # are ignored.
+# Read each note in data/mtsamples.csv (note_id = the first, unnamed column) and write what the note says.
+# DIAGNOSIS RULE (same as extract.py): if the note has both, use POSTOPERATIVE DIAGNOSIS (the final finding);
+#   otherwise use PREOPERATIVE DIAGNOSIS, then DIAGNOSIS, then IMPRESSION, then ASSESSMENT.
+# procedure: the main procedure or operation performed; leave empty if none was performed.
+# medications: drug names separated by semicolons (e.g. Lisinopril; Aspirin); leave empty if none.
+# body_part: the main body part or organ, one or two words (e.g. kidney, prostate).
+# Suggested notes (they have a MEDICATIONS section and match the redaction check): 2, 19, 31, 32, 49, 53, 64, 69, 128, 132.
+# Swap some for other specialties if you like. Do not use the # character inside a value. Delete the EXAMPLE row.
+note_id,diagnosis,procedure,medications,body_part
+EXAMPLE,Ureteral calculus,Cystoscopy with left ureteral stent placement,Flomax; Percocet,ureter
