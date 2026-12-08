@@ -59,3 +59,8 @@ def test_rules_skip_prose_and_redacted_medications():
                          "the risks to him. ASSESSMENT: Morbid obesity.")
     assert found["diagnosis"] == "Morbid obesity."
     assert "medications" not in found or found["medications"] == []
+
+
+def test_body_part_is_lowercased_without_laterality():
+    assert Extraction(body_part="Right Eye").body_part == "eye"
+    assert Extraction(body_part="Bilateral").body_part is None

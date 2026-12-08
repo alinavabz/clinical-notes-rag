@@ -29,6 +29,15 @@ class Extraction(BaseModel):
             return None
         return v[:MAX_LEN]
 
+    @field_validator("body_part")
+    @classmethod
+    def normalize_body_part(cls, v):
+        """'Right Eye' -> 'eye', so the same organ groups together."""
+        if v is None:
+            return None
+        v = re.sub(r"(?i)\b(left|right|bilateral|both)\b", "", v.lower())
+        return re.sub(r"\s+", " ", v).strip() or None
+
     @field_validator("medications", mode="before")
     @classmethod
     def clean_medications(cls, v):
