@@ -6,7 +6,16 @@ Question answering and structured extraction over clinical notes, with redaction
 - **Extract** diagnosis, procedure, medications and body part from each note into SQLite, using rules first and an LLM only for what the rules can't fill.
 - **Measure** retrieval, answers, extraction accuracy, LLM cost savings and redaction quality, with every run logged to MLflow.
 
-> **Data:** 200 notes from the public [Medical Transcriptions (MTSamples)](https://www.kaggle.com/datasets/tboyle10/medicaltranscriptions) dataset on Kaggle, sampled across 29 specialties (see [Sample](#sample)). These are sample transcriptions, not real patient records. This project is a portfolio piece and is **not for clinical use**.
+> **Data:** 200 public sample transcriptions from [MTSamples](https://www.kaggle.com/datasets/tboyle10/medicaltranscriptions) (Kaggle), not real patient records. A portfolio project, **not for clinical use**.
+
+## Key results
+
+- **200 notes across 29 specialties**, a stratified random sample with 6 or 7 notes per specialty.
+- **Drug names surviving redaction: 58% → 100%** after adding a medical NER model (scispaCy) so drugs are not mistaken for names or places.
+- **1 identifier leaked** on 10 hand-checked notes: an employer name, kept on purpose because redacting all organizations costs drug names. The same check caught and fixed a relative's name and 6 dates.
+- **Extraction accuracy** (on hand-labeled notes) and **retrieval hit rate@5**: coming soon.
+
+![Drug survival and entities redacted across the three redaction settings](docs/redaction.png)
 
 ## Architecture
 
@@ -25,6 +34,9 @@ flowchart LR
     EVAL --> MLF[MLflow]
 ```
 
+<details>
+<summary><b>What each file does</b></summary>
+
 | File | What it does |
 |---|---|
 | `redact.py` | Replaces names, places, care-site organizations and specific dates with tags such as `[PERSON]`. Protects drug and disease names using scispaCy. |
@@ -39,18 +51,22 @@ flowchart LR
 | `make_charts.py` | Draws the README charts in `docs/`. |
 | `queries.sql` | Example queries on `notes.db`. |
 
-## Setup
+</details>
 
-Requires Python 3.9+.
+## Setup and run
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate   # Python 3.9+
 pip install -r requirements.txt        # includes the spaCy and scispaCy models
 cp .env.example .env                   # then add your Anthropic API key
+
+python ingest.py && python index.py    # redact, chunk (500 tokens), build the FAISS index
+python ask.py "What antibiotic was the patient given?"
+python extract.py                      # rules + LLM on all notes -> notes.db
 ```
 
-## How to run
+<details>
+<summary><b>All commands</b></summary>
 
 ```bash
 python ingest.py                       # redact + chunk (500 tokens)
@@ -72,7 +88,12 @@ pytest
 mlflow ui                              # browse the logged runs
 ```
 
-## Sample
+</details>
+
+## Details
+
+<details>
+<summary><b>Sample: how the 200 notes were chosen</b></summary>
 
 The 200 notes are a stratified random sample, so no single specialty dominates the results (`stratified_sample` in `ingest.py`):
 
@@ -83,11 +104,10 @@ The 200 notes are a stratified random sample, so no single specialty dominates t
 
 Some "specialties" in MTSamples are document types (Discharge Summary, Letters, SOAP / Chart / Progress Notes, Consult - History and Phy.). They are kept because real case files contain them too.
 
-## Results
+</details>
 
-Extraction accuracy on hand-labeled notes coming soon.
-
-### Privacy vs utility: redaction
+<details>
+<summary><b>Privacy vs utility: redaction</b></summary>
 
 General-purpose NER is not trained on clinical text. In its first version, the redaction step replaced drug names that it mistook for people, places or organizations (Coumadin, Crestor, Flomax and others). That hurt medication extraction for both the rules and the LLM. The fix keeps any span that scispaCy's `en_ner_bc5cdr_md` model tags as a drug or disease, and redacts organizations only when they look like a care site (hospital, clinic, radiology and so on).
 
@@ -99,13 +119,14 @@ Measured on 10 notes from 10 different specialties that have a MEDICATIONS secti
 | + scispaCy drug/disease protection | 91.7% (44/48) | 0 | 556 |
 | + organizations only if care site (final) | 100% (48/48) | 1 | 420 |
 
-![Drug survival and entities redacted across the three redaction settings](docs/redaction.png)
-
 - **The drug reference list is not a set of hand labels.** It was built by the extraction rules from the MEDICATIONS sections of the *raw, unredacted* notes (independent of both NER models) and then checked by hand against each section: a non-drug word ("home", from "home O2") was removed, and three drugs the rules missed (Codeine in "Tylenol with Codeine", and two named inside sentences) were added ([eval/med_reference.json](eval/med_reference.json)).
 - **Leak check.** After redaction, every remaining name, place, organization or date in those 10 notes was listed and judged by hand ([eval/leak_review.json](eval/leak_review.json)). The check has caught real problems twice. On an earlier, unstratified sample, it found 6 specific dates (such as `01/04/07`) and 1 facility name that got through every setting, which a regex pass for dates fixed. On this sample, it found a relative's first name, "Al", kept because scispaCy read it as the chemical symbol for aluminium. Medical spans shorter than 3 characters no longer protect anything. All numbers above are after both fixes.
 - **The one remaining leak is a tradeoff.** In the final setting, a patient's former employer ("Pepsi-Cola driver") is kept, because organizations are redacted only when they look like a care site. HIPAA Safe Harbor counts employer names, so it is reported as a leak. Redacting all organizations removes it but costs 4 drug mentions (Decadron, Levsinex, Nicorette). The other candidates are ages under 90, durations, vital signs, drug names, abbreviations, a bare year (allowed by Safe Harbor) and the dataset's placeholders (Dr. X, Month DD).
 
-### Rules first, LLM second: honest cost numbers
+</details>
+
+<details>
+<summary><b>Rules first, LLM second: honest cost numbers</b></summary>
 
 | | Fields filled by rules | LLM calls saved |
 |---|---|---|
@@ -114,7 +135,10 @@ Measured on 10 notes from 10 different specialties that have a MEDICATIONS secti
 
 The rules fill about a third of all fields, but they save few *whole* LLM calls, because almost every note is missing at least one field. Across 29 specialties, most notes do not follow the operative-report layout (PREOPERATIVE DIAGNOSIS, PROCEDURE, MEDICATIONS) the rules read. The bottlenecks are medications and body part, each left for the LLM in about 70% of notes (140 and 139 of 200). 49 notes have a medication header, but only 17 of them give a clean drug list. The gate marks medications as empty by rule when scispaCy finds no drug anywhere in the note. Even when a call is needed, the LLM is asked only for the missing fields.
 
-## Design decisions
+</details>
+
+<details>
+<summary><b>Design decisions</b></summary>
 
 **Chunking.** Each note is split into fixed windows of 500 tokens with 50 overlapping, counted with the embedding model's own tokenizer, so "500 tokens" means what the embedder sees. Alternatives were splitting on section headers (cleaner meaning, very uneven lengths) and recursive sentence splitting (fewer cut sentences, one more library). all-MiniLM-L6-v2 was trained on inputs of up to about 256 tokens and truncates there by default. Its limit is raised to 512 so whole 500-token chunks are embedded. Because 500 is past the training length, **the chunk-size experiment compares 250 vs 500** (instead of 300 vs 500): 250 fits inside what the model was trained on.
 
@@ -138,7 +162,10 @@ The rules fill about a third of all fields, but they save few *whole* LLM calls,
 
 **When fine-tuning would beat RAG.** RAG fits when the answer lives in specific documents that change, and a citation is needed. Fine-tuning fits when the task is a fixed *format or skill* applied to any text, such as always extracting the same fields in a house style or using a specialty's shorthand, and there are thousands of labeled examples. Here, a small fine-tuned extractor could replace the LLM fallback at high volume to cut cost and latency. Question answering over a changing set of notes should stay retrieval-based.
 
-## Limitations and privacy
+</details>
+
+<details>
+<summary><b>Limitations and privacy</b></summary>
 
 - **Sample data only, not for clinical use.** MTSamples transcriptions are public examples, not patient records, and no output here should inform care.
 - **Redaction can miss identifiers.** NER-based redaction is probabilistic. It was checked on 10 notes, not all 200. Allowlisting drug and disease spans trades a small risk (an identifier that is also a drug or disease name would be kept) for much better clinical utility. Real deployments need a dedicated de-identification system and human review.
@@ -146,3 +173,5 @@ The rules fill about a third of all fields, but they save few *whole* LLM calls,
 - **Sample coverage.** The 200 notes cover 29 specialties with 6 or 7 notes each, so per-specialty numbers rest on very few notes. 11 small specialties (under 20 notes, such as Allergy / Immunology, Rheumatology and Autopsy) are not represented at all. Results describe MTSamples' mix of specialties, not any real hospital's case mix.
 - **Small evaluation sets.** 15 questions and 10 labeled notes give wide uncertainty; one question is about 7 percentage points.
 - **Reference quality.** The redaction drug reference is rule-derived and hand-reviewed, not independent labels, and the LLM judge can make mistakes of its own.
+
+</details>
