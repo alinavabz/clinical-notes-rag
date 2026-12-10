@@ -82,6 +82,8 @@ Some "specialties" in MTSamples are document types (Discharge Summary, Letters, 
 
 ## Results
 
+Extraction accuracy on hand-labeled notes coming soon.
+
 RESULTS_PLACEHOLDER
 
 ![MLflow runs](mlflow.png)
