@@ -1,2 +1,16 @@
 question,expected_note_id,expected_answer
 Which medications did the medical team discontinue for the 69-year-old woman with schizoaffective disorder who presented with manic symptoms?,1778,Zyprexa and lithium
+Which teeth were surgically removed in the procedure for completely bony impacted teeth?,14,"#1, #16, #17, and #32"
+In which vein was the triple lumen catheter inserted for the ventilated patient with acute pancreatitis?,235,Right subclavian vein
+What treatment did the 63-year-old executive with an elevated PSA choose for his prostate adenocarcinoma?,1319,Low dose rate interstitial prostatic implants of I-125
+How much does the 48-year-old woman evaluated in the sleep study followup for daytime fatigue and insomnia smoke?,1461,One to two packs of cigarettes per day
+What was injected through the Tun-L catheter at the L4-5 nerve roots in the patient with low back syndrome?,1947,Steroid solution and Marcaine
+What procedure was performed for the foraminal disc herniation of left L3-L4?,2027,Transpedicular decompression of the left L3-L4 with discectomy
+What procedure was performed for the patient with an incomplete abortion?,2532,Suction dilation and curettage
+What supplement had the 47-year-old offshore cook with renal failure been taking daily?,2987,A creatine protein drink
+What did the fine needle aspiration of the 16-year-old girl's thyroid mass show?,3110,Papillary thyroid carcinoma
+What diet improved the symptoms of the 19-year-old with a positive celiac sprue panel?,3527,A gluten-free diet
+Which blood pressure medication will be started for the 75-year-old woman seen in the ER for syncope?,3809,Maxzide
+What did the urgent cardiac catheterization of the patient brought in after a cardiac arrest show?,4620,"Normal coronary angiogram, all coronary arteries free of disease"
+What was the total amount billed for the urgent cardiac catheterization?,,not found in the notes
+Which COVID-19 vaccine did the 19-year-old with celiac disease receive?,,not found in the notes
