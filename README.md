@@ -36,6 +36,7 @@ flowchart LR
 | `spacy_baseline.py` | The same four fields from scispaCy NER and heuristics, with no LLM. |
 | `measure_redaction.py` | Privacy vs utility check for redaction (drug survival and leak check). |
 | `eval.py` | Runs every evaluation and logs it to MLflow. |
+| `make_charts.py` | Draws the README charts in `docs/`. |
 | `queries.sql` | Example queries on `notes.db`. |
 
 ## Setup
@@ -63,6 +64,8 @@ python extract.py                      # rules + LLM on all notes -> notes.db
 python spacy_baseline.py               # baseline -> notes.db
 python measure_redaction.py            # redaction privacy vs utility -> MLflow
 python eval.py                         # all metrics -> MLflow, eval/results.md
+python make_charts.py redaction        # docs/redaction.png
+python make_charts.py results          # docs/extraction_accuracy.png, docs/rag_chunk_size.png
 
 sqlite3 -header -column notes.db < queries.sql
 pytest
@@ -99,6 +102,8 @@ Measured on 10 notes from 10 different specialties that have a MEDICATIONS secti
 | Before: spaCy + keyword filters | 58.3% (28/48) | 0 | 730 |
 | + scispaCy drug/disease protection | 91.7% (44/48) | 0 | 556 |
 | + organizations only if care site (final) | 100% (48/48) | 1 | 420 |
+
+![Drug survival and entities redacted across the three redaction settings](docs/redaction.png)
 
 - **The drug reference list is not a set of hand labels.** It was built by the extraction rules from the MEDICATIONS sections of the *raw, unredacted* notes (independent of both NER models) and then checked by hand against each section: a non-drug word ("home", from "home O2") was removed, and three drugs the rules missed (Codeine in "Tylenol with Codeine", and two named inside sentences) were added ([eval/med_reference.json](eval/med_reference.json)).
 - **Leak check.** After redaction, every remaining name, place, organization or date in those 10 notes was listed and judged by hand ([eval/leak_review.json](eval/leak_review.json)). The check has caught real problems twice. On an earlier, unstratified sample, it found 6 specific dates (such as `01/04/07`) and 1 facility name that got through every setting, which a regex pass for dates fixed. On this sample, it found a relative's first name, "Al", kept because scispaCy read it as the chemical symbol for aluminium. Medical spans shorter than 3 characters no longer protect anything. All numbers above are after both fixes.

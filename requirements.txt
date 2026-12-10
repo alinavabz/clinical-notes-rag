@@ -6,6 +6,7 @@ anthropic>=0.40
 python-dotenv>=1.0
 pydantic>=2.5,<3
 mlflow>=2.10
+matplotlib>=3.7
 pytest>=7.4
 scispacy==0.5.4
 en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.7.1/en_core_web_sm-3.7.1-py3-none-any.whl
