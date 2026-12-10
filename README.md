@@ -128,7 +128,7 @@ The rules fill about a third of all fields, but they save few *whole* LLM calls,
 **Extraction rules.** Section headers (POSTOPERATIVE DIAGNOSIS, PROCEDURE, MEDICATIONS and their variants) fill fields first. **Diagnosis priority:** if a note has both, POSTOPERATIVE DIAGNOSIS wins because it is the final finding. Otherwise the order is PREOPERATIVE DIAGNOSIS, DIAGNOSIS, IMPRESSION, ASSESSMENT ("POSTOPERATIVE DIAGNOSIS: Same" falls through to the preoperative one). The hand labels follow the same rule. Section text that reads like prose or contains only redaction tags is rejected, so the LLM gets a chance to fill that field. Body part comes from an anatomy word list, including words that imply an organ (gastric → stomach, cholecystectomy → gallbladder).
 
 **Evaluation metrics.**
-- *Hit rate@5:* is the expected note among the top 5 retrieved? The dataset contains duplicate notes, so identical notes count as the same note.
+- *Hit rate@5:* is the expected note among the top 5 retrieved? It is computed over answerable questions only: questions whose answer is in no note have no right note to find, and are graded on the answer alone. The dataset contains duplicate notes, so identical notes count as the same note.
 - *Exact match:* does the reference answer appear, normalized, inside the generated answer? Strict, and it undercounts correct paraphrases.
 - *LLM-as-judge:* Opus 5.5 decides if the answer contains the reference's key facts without contradicting it.
 - *Extraction:* medications are scored by F1 over drug names. Body part counts as correct on a normalized match, with the judge for different wording. Diagnosis and procedure are scored by the judge for matching clinical meaning.

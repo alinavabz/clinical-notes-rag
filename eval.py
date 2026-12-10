@@ -79,10 +79,14 @@ def duplicate_groups():
 def eval_rag(questions, chunk_size, dups):
     rows = []
     for q in questions.itertuples():
-        expected_id = int(q.expected_note_id)
+        # No expected note means the answer is in no note ("not found in the notes"):
+        # such questions are left out of hit rate but still graded on the answer.
+        expected_id = int(q.expected_note_id) if q.expected_note_id.strip() else None
         result = answer(q.question, k=K, chunk_size=chunk_size)
-        same = dups.get(expected_id, {expected_id})
-        hit = any(i in same for i in result["retrieved_note_ids"])
+        hit = None
+        if expected_id is not None:
+            same = dups.get(expected_id, {expected_id})
+            hit = any(i in same for i in result["retrieved_note_ids"])
         exp_tokens = " ".join(normalize(q.expected_answer))
         exact = exp_tokens in " ".join(normalize(result["answer"])) if exp_tokens else False
         verdict = judge(JUDGE_SYSTEM, f"Question: {q.question}\nReference answer: {q.expected_answer}\n"
@@ -92,8 +96,10 @@ def eval_rag(questions, chunk_size, dups):
                      "answer": result["answer"], "exact_match": exact,
                      "judge_correct": verdict == "correct"})
     n = len(rows)
+    answerable = [r for r in rows if r["hit"] is not None]
     metrics = {
-        "hit_rate_at_5": sum(r["hit"] for r in rows) / n,
+        "hit_rate_at_5": sum(r["hit"] for r in answerable) / len(answerable),
+        "answerable_questions": len(answerable),
         "exact_match": sum(r["exact_match"] for r in rows) / n,
         "judge_accuracy": sum(r["judge_correct"] for r in rows) / n,
         "questions": n,
