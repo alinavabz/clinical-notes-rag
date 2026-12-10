@@ -87,10 +87,6 @@ Some "specialties" in MTSamples are document types (Discharge Summary, Letters, 
 
 Extraction accuracy on hand-labeled notes coming soon.
 
-RESULTS_PLACEHOLDER
-
-![MLflow runs](mlflow.png)
-
 ### Privacy vs utility: redaction
 
 General-purpose NER is not trained on clinical text. In its first version, the redaction step replaced drug names that it mistook for people, places or organizations (Coumadin, Crestor, Flomax and others). That hurt medication extraction for both the rules and the LLM. The fix keeps any span that scispaCy's `en_ner_bc5cdr_md` model tags as a drug or disease, and redacts organizations only when they look like a care site (hospital, clinic, radiology and so on).
