@@ -3,10 +3,22 @@
 # DIAGNOSIS RULE (same as extract.py): if the note has both, use POSTOPERATIVE DIAGNOSIS (the final finding);
 #   otherwise use PREOPERATIVE DIAGNOSIS, then DIAGNOSIS, then IMPRESSION, then ASSESSMENT.
 # procedure: the main procedure or operation performed; leave empty if none was performed.
+#   Procedures done before this visit or only planned/considered do not count. Diagnostic imaging and lab tests
+#   (x-ray, CT, MRI, ultrasound, bloodwork) do not count as a procedure.
+#   Scopes and endoscopies performed in this visit DO count, even when only diagnostic.
 # medications: every medication the note mentions (current, tried before, given during the procedure,
 #   or prescribed), drug names separated by semicolons (e.g. Lisinopril; Aspirin); leave empty if none.
 # body_part: the main body part or organ, one or two words (e.g. kidney, prostate).
 # Suggested notes (10 specialties, each has a MEDICATIONS section, same notes as the redaction check): 49, 1346, 1778, 1860, 1929, 2194, 3266, 3770, 3816, 4008.
-# Only notes in the 200-note sample (data/notes.jsonl) can be scored. Do not use the # character inside a value. Delete the EXAMPLE row.
+# Only notes in the 200-note sample (data/notes.jsonl) can be scored. Do not use the # character inside a value.
 note_id,diagnosis,procedure,medications,body_part
-EXAMPLE,Ureteral calculus,Cystoscopy with left ureteral stent placement,Flomax; Percocet,ureter
+49,Pubic cellulitis,,Tylenol; Codeine; clindamycin; Rocephin; Cleocin,pubic area
+1346,Nephrolithiasis,,Levaquin; Prinivil; Bumex; Levsinex; cimetidine; potassium chloride; atenolol,kidney
+1778,Schizoaffective disorder,,Seroquel; Risperdal; Actos; Lipitor; Gabapentin; Glimepiride; Levothyroxine; Protonix; Zyprexa; lithium,
+1860,Status post brain tumor removal,,Coumadin; Keppra; Decadron; Glucophage,brain
+1929,Bleeding from G-tube site with coagulopathy,,Albuterol; Pulmicort; MiraLax; carnitine; phenobarbital; Depakene; Reglan; vitamin K,stomach
+2194,Bilateral knee degenerative joint disease,,Ambien; Methadone; Lisinopril; Demerol; Levaquin; Cipro; ibuprofen; Fortaz,knee
+3266,"Multiple contusions and abdominal pain, status post motor vehicle collision",,Accutane; Tylenol; Vicodin; Flexeril,abdomen
+3770,Persistent paresthesia of the left mandibular teeth and tongue,fiberoptic nasopharyngoscopy,Avelox; Nicorette; Tylenol; codeine,jaw
+3816,Acute tiredness,,Diovan; estradiol; Norvasc; Wellbutrin; albuterol; morphine,
+4008,Hyperesthesia,,Lipitor; aspirin; folic acid,abdomen
