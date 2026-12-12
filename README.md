@@ -6,16 +6,38 @@ Question answering and structured extraction over clinical notes, with redaction
 - **Extract** diagnosis, procedure, medications and body part from each note into SQLite, using rules first and an LLM only for what the rules can't fill.
 - **Measure** retrieval, answers, extraction accuracy, LLM cost savings and redaction quality, with every run logged to MLflow.
 
-> **Data:** 200 public sample transcriptions from [MTSamples](https://www.kaggle.com/datasets/tboyle10/medicaltranscriptions) (Kaggle), not real patient records. A portfolio project, **not for clinical use**.
+> **Data:** 200 public sample transcriptions across 29 specialties (a stratified random sample, 6 or 7 per specialty) from [MTSamples](https://www.kaggle.com/datasets/tboyle10/medicaltranscriptions) (Kaggle), not real patient records. A portfolio project, **not for clinical use**.
 
 ## Key results
 
-- **200 notes across 29 specialties**, a stratified random sample with 6 or 7 notes per specialty.
 - **Drug names surviving redaction: 58% → 100%** after adding a medical NER model (scispaCy) so drugs are not mistaken for names or places.
 - **1 identifier leaked** on 10 hand-checked notes: an employer name, kept on purpose because redacting all organizations costs drug names. The same check caught and fixed a relative's name and 6 dates.
-- **Extraction accuracy** (on hand-labeled notes) and **retrieval hit rate@5**: coming soon.
+- **Extraction accuracy on 10 hand-labeled notes: LLM only 77%, rules + LLM 65%, spaCy baseline 42%.** Rules first saves 5% of LLM calls but costs 12 points here, mostly because the rules read only the MEDICATIONS section (see *Rules first* under Details).
+- **Retrieval hit rate@5: 100%** on the 13 answerable questions at both chunk sizes. Answers judged correct: 100% with 500-token chunks, 93% with 250 (15 questions, 2 of them with no answer in the notes).
 
 ![Drug survival and entities redacted across the three redaction settings](docs/redaction.png)
+
+<p><img src="docs/extraction_accuracy.png" alt="Extraction accuracy per field: rules + LLM, LLM only, spaCy baseline" width="59%"> <img src="docs/rag_chunk_size.png" alt="Hit rate@5 and LLM-judge accuracy for 250 and 500-token chunks" width="39%"></p>
+
+<details>
+<summary><b>Results tables</b> (from <code>eval/results.md</code>, logged to MLflow)</summary>
+
+| Chunk size | Hit rate@5 | Exact match | LLM-judge accuracy | Questions |
+|---|---|---|---|---|
+| 250 | 100% | 80% | 93% | 15 |
+| 500 | 100% | 93% | 100% | 15 |
+
+| Method | Diagnosis | Procedure | Medications (F1) | Body part | Overall |
+|---|---|---|---|---|---|
+| Rules + LLM | 80% | 50% | 70% | 60% | 65% |
+| LLM only | 90% | 60% | 79% | 80% | 77% |
+| spaCy baseline | 30% | 40% | 69% | 30% | 42% |
+
+- LLM calls saved by rules: 5.0% (10 of 200 notes); fields filled by rules: 36.4%.
+- Entities redacted: 420; drug mentions surviving redaction: 58.3% before the fix, 100% after; identifiers leaked: 1.
+- Hit rate counts the 13 answerable questions; exact match and judge accuracy count all 15. Models: Claude Haiku 5.5 answers and extracts, Claude Opus 5.5 judges.
+
+</details>
 
 ## Architecture
 
@@ -131,9 +153,17 @@ Measured on 10 notes from 10 different specialties that have a MEDICATIONS secti
 | | Fields filled by rules | LLM calls saved |
 |---|---|---|
 | Header rules only | 31.1% | 0.5% (1 of 200 notes) |
-| + scispaCy "no drug in note" gate | 36.5% | 5.0% (10 of 200 notes) |
+| + scispaCy "no drug in note" gate | 36.4% | 5.0% (10 of 200 notes) |
 
 The rules fill about a third of all fields, but they save few *whole* LLM calls, because almost every note is missing at least one field. Across 29 specialties, most notes do not follow the operative-report layout (PREOPERATIVE DIAGNOSIS, PROCEDURE, MEDICATIONS) the rules read. The bottlenecks are medications and body part, each left for the LLM in about 70% of notes (140 and 139 of 200). 49 notes have a medication header, but only 17 of them give a clean drug list. The gate marks medications as empty by rule when scispaCy finds no drug anywhere in the note. Even when a call is needed, the LLM is asked only for the missing fields.
+
+**The accuracy cost.** On the 10 hand-labeled notes, rules + LLM scores 65% overall against 77% for the LLM alone. The differences come from a few notes:
+- **Medications:** the rules read only the MEDICATIONS section, so drugs named elsewhere (given in the ER, in the history, in the allergies) are missed, and dose lines such as "1 p.o. b.i.d" get split off as extra entries.
+- **Body part:** the rules look for an anatomy word in the procedure before the diagnosis, so a jaw-pain note became "nose" because the procedure was a nasal scope.
+- **Procedure:** asked only for the missing fields, the LLM called a past circumcision and an IV saline drip "the procedure" (and "penis" the body part), where the full LLM-only call left them empty or got them right. Model runs vary, so some of this gap is noise at 10 notes.
+- **Redaction:** in one note, the rules took the diagnosis straight from the IMPRESSION line, where "Hyperesthesia" had been redacted to `[LOCATION]` (see Limitations).
+
+With only 5% of calls saved, the LLM alone is the better choice on this mixed sample. Rules first pays off on uniform, template-heavy documents (operative reports, where the header rules fill most fields), and the rules were left as they are instead of being tuned on the same 10 test notes.
 
 </details>
 
@@ -158,7 +188,7 @@ The rules fill about a third of all fields, but they save few *whole* LLM calls,
 - *Hit rate@5:* is the expected note among the top 5 retrieved? It is computed over answerable questions only: questions whose answer is in no note have no right note to find, and are graded on the answer alone. The dataset contains duplicate notes, so identical notes count as the same note.
 - *Exact match:* does the reference answer appear, normalized, inside the generated answer? Strict, and it undercounts correct paraphrases.
 - *LLM-as-judge:* Opus 5.5 decides if the answer contains the reference's key facts without contradicting it.
-- *Extraction:* medications are scored by F1 over drug names. Body part counts as correct on a normalized match, with the judge for different wording. Diagnosis and procedure are scored by the judge for matching clinical meaning.
+- *Extraction:* medications are scored by F1 over drug names, compared on the first word, lowercased (so "folic acid" matches "folic" and "Wellbutrin SR" matches "Wellbutrin"). Body part counts as correct on a normalized match, with the judge for different wording. Diagnosis and procedure are scored by the judge for matching clinical meaning.
 
 **When fine-tuning would beat RAG.** RAG fits when the answer lives in specific documents that change, and a citation is needed. Fine-tuning fits when the task is a fixed *format or skill* applied to any text, such as always extracting the same fields in a house style or using a specialty's shorthand, and there are thousands of labeled examples. Here, a small fine-tuned extractor could replace the LLM fallback at high volume to cut cost and latency. Question answering over a changing set of notes should stay retrieval-based.
 
@@ -171,7 +201,8 @@ The rules fill about a third of all fields, but they save few *whole* LLM calls,
 - **Redaction can miss identifiers.** NER-based redaction is probabilistic. It was checked on 10 notes, not all 200. Allowlisting drug and disease spans trades a small risk (an identifier that is also a drug or disease name would be kept) for much better clinical utility. Real deployments need a dedicated de-identification system and human review.
 - **Some clinical words are redacted as places.** spaCy's general model tags some capitalized clinical terms as locations, so they become `[LOCATION]`: for example Anesthesia, Septum, Oropharynx and Placenta, plus a few drugs scispaCy does not recognize (Flomax, Lanoxin). This removes a little information the diagnosis and body-part fields could use. Small numbers can also be read as dates: in a prostate biopsy note, the Gleason scores ("3 + 4 = 7") became "3 + 4 = [DATE]", so the grade is lost to both retrieval and the LLM. The drug survival check above covers only the 10 reference notes, so it does not catch these. The fix would be to apply the medical-term protection to location entities too, and to measure it the same way.
 - **Sample coverage.** The 200 notes cover 29 specialties with 6 or 7 notes each, so per-specialty numbers rest on very few notes. 11 small specialties (under 20 notes, such as Allergy / Immunology, Rheumatology and Autopsy) are not represented at all. Results describe MTSamples' mix of specialties, not any real hospital's case mix.
-- **Small evaluation sets.** 15 questions and 10 labeled notes give wide uncertainty; one question is about 7 percentage points.
+- **Small evaluation sets.** 15 questions and 10 labeled notes give wide uncertainty: one question is about 7 percentage points and one field in one note is 10. The 100% hit rate does not mean retrieval is solved: the questions were written while reading the notes and name specific details (age, condition, drug), which makes the right note easy to find. Vaguer questions, or several similar notes, would test it harder.
+- **Medication matching is loose by one word.** Comparing first words means "vitamin K" would match any extracted vitamin. It affects one drug in one labeled note.
 - **Reference quality.** The redaction drug reference is rule-derived and hand-reviewed, not independent labels, and the LLM judge can make mistakes of its own.
 
 </details>

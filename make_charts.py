@@ -102,6 +102,11 @@ def results_charts(path="eval/results.json", out_prefix=""):
         print("No RAG results yet; skipping rag_chunk_size.png")
 
 
+def labeled_count(path="eval/labels.csv"):
+    lines = [l for l in open(path) if l.strip() and not l.startswith("#")]
+    return sum(1 for l in lines[1:] if not l.upper().startswith("EXAMPLE"))
+
+
 def extraction_chart(ext, pct, out_prefix=""):
     methods = [("rules_llm", "Rules + LLM"), ("llm_only", "LLM only"), ("spacy", "spaCy baseline")]
     fields = [("diagnosis", "Diagnosis"), ("procedure", "Procedure"),
@@ -109,7 +114,7 @@ def extraction_chart(ext, pct, out_prefix=""):
     fig, ax = plt.subplots(figsize=(9, 3.6))
     grouped_bars(ax, [f for _, f in fields], [m for _, m in methods],
                  [[ext[m][f] for f, _ in fields] for m, _ in methods], pct)
-    ax.set_title("Extraction accuracy on hand-labeled notes", loc="left", fontsize=10)
+    ax.set_title(f"Extraction accuracy on {labeled_count()} hand-labeled notes", loc="left", fontsize=10)
     fig.tight_layout()
     save(fig, out_prefix + "extraction_accuracy.png")
 
@@ -120,7 +125,9 @@ def rag_chart(rag, pct, out_prefix=""):
     fig, ax = plt.subplots(figsize=(6.5, 3.4))
     grouped_bars(ax, [m for _, m in metrics], [f"{s} tokens" for s in sizes],
                  [[rag[s][k] for k, _ in metrics] for s in sizes], pct)
-    ax.set_title("RAG by chunk size", loc="left", fontsize=10)
+    first = rag[sizes[0]]
+    ax.set_title(f"RAG by chunk size ({first['questions']:.0f} questions; hit rate over the "
+                 f"{first['answerable_questions']:.0f} answerable)", loc="left", fontsize=10)
     fig.tight_layout()
     save(fig, out_prefix + "rag_chunk_size.png")
 
